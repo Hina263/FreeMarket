@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>商品出品</title>
+    <link rel="stylesheet" href="/product_form.css">
+</head>
+<body>
+
+<h2>商品出品</h2>
+
+<form action="/product/new" method="post">
+
+    <label>商品名</label>
+    <input type="text" name="name" required>
+
+    <label>説明</label>
+    <textarea name="description" rows="5"></textarea>
+
+    <label>価格</label>
+    <input type="number" name="price" min="0">
+
+    <label>カテゴリ（#タグ を自由入力）</label>
+    <input type="text" name="tags" placeholder="#青 #飲み物 #北海道">
+
+    <button type="submit">出品する</button>
+</form>
+
+</body>
+</html>

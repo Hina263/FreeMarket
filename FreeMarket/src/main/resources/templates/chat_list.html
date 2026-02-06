@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>チャット一覧</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="chat-list-container">
+        <h1>チャット一覧</h1>
+        
+        <div th:if="${chatRooms.empty}" class="empty-message">
+            <p>チャットはまだありません</p>
+            <a th:href="@{/items/list}" class="button">商品を探す</a>
+        </div>
+        
+        <div th:unless="${chatRooms.empty}" class="chat-rooms">
+            <div class="chat-room-item" th:each="room : ${chatRooms}">
+                <a th:href="@{/chat/room/{id}(id=${room.id})}" class="chat-room-link">
+                    <div class="chat-room-image">
+                        <img th:src="${room.item.images != null and #lists.size(room.item.images) > 0 ? room.item.images[0].imageUrl : (room.item.imageUrl != null ? room.item.imageUrl : '/images/placeholder.png')}" 
+                             alt="商品画像">
+                    </div>
+                    
+                    <div class="chat-room-info">
+                        <div class="chat-room-header">
+                            <h3 th:text="${room.item.name}">商品名</h3>
+                            <span class="chat-time" th:text="${#temporals.format(room.updatedAt, 'MM/dd HH:mm')}"></span>
+                        </div>
+                        
+                        <div class="chat-partner">
+                            <span th:text="${room.buyer.id == currentUser.id ? '出品者: ' + room.seller.name : '購入希望者: ' + room.buyer.name}"></span>
+                        </div>
+                        
+                        <div class="chat-preview">
+                            <!-- 最新メッセージのプレビュー表示は後で実装可能 -->
+                            <p class="item-price" th:text="'¥' + ${#numbers.formatInteger(room.item.price, 3, 'COMMA')}"></p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        
+        <a th:href="@{/items/list}" class="button back-button">商品一覧に戻る</a>
+    </div>
+</div>
+</body>
+</html>

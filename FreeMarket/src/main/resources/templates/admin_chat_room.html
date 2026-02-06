@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'チャット閲覧 - ' + ${chatRoom.item.name}">チャット閲覧（管理者）</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="admin-body">
+<div class="admin-container">
+    <div class="chat-container">
+        <!-- ヘッダー -->
+        <div class="chat-header admin-chat-header">
+            <div class="chat-header-left">
+                <a th:href="@{/admin/chats}" class="back-link">← 一覧に戻る</a>
+            </div>
+            
+            <div class="chat-header-center">
+                <div class="admin-badge">🔒 管理者モード</div>
+                <div class="chat-item-info">
+                    <img th:src="${chatRoom.item.images != null and #lists.size(chatRoom.item.images) > 0 ? chatRoom.item.images[0].imageUrl : (chatRoom.item.imageUrl != null ? chatRoom.item.imageUrl : '/images/placeholder.png')}" 
+                         alt="商品画像"
+                         class="chat-item-thumbnail">
+                    <div>
+                        <h2 th:text="${chatRoom.item.name}">商品名</h2>
+                        <p class="chat-users-info">
+                            <span>出品者: <strong th:text="${chatRoom.seller.name}"></strong></span>
+                            <span> ⇄ </span>
+                            <span>購入希望者: <strong th:text="${chatRoom.buyer.name}"></strong></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- メッセージエリア -->
+        <div class="chat-messages admin-chat-messages" id="chatMessages">
+            <div th:if="${messages.empty}" class="empty-chat-message">
+                <p>このチャットルームにはまだメッセージがありません</p>
+            </div>
+            
+            <div th:each="msg : ${messages}" class="chat-message admin-view">
+                <div class="message-bubble admin-message-bubble"
+                     th:classappend="${msg.sender.id == chatRoom.seller.id ? 'seller-message' : 'buyer-message'}">
+                    <div class="message-sender">
+                        <span th:text="${msg.sender.name}"></span>
+                        <span class="user-role" 
+                              th:text="${msg.sender.id == chatRoom.seller.id ? '(出品者)' : '(購入希望者)'}">
+                        </span>
+                    </div>
+                    <div class="message-text" th:text="${msg.message}"></div>
+                    <div class="message-time" th:text="${#temporals.format(msg.createdAt, 'yyyy/MM/dd HH:mm:ss')}"></div>
+                    <div class="message-status" th:if="${!msg.isRead()}">
+                        <span class="unread-badge">未読</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 管理者モード警告 -->
+        <div class="admin-mode-notice">
+            <p>⚠️ 管理者として閲覧中です。このチャットの内容はトラブル対応・不正取引監視のために閲覧されています。</p>
+            <p class="admin-note">※ メッセージの送信はできません</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// ページ読み込み時に最下部にスクロール
+window.addEventListener('load', function() {
+    const chatMessages = document.getElementById('chatMessages');
+    if (chatMessages) {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>購入履歴</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <h1>購入履歴</h1>
+    
+    <div th:if="${purchasedItems.empty}" class="empty-message">
+        <p>購入履歴はありません</p>
+    </div>
+    
+    <div class="item-grid" th:unless="${purchasedItems.empty}">
+        <div class="item-card" th:each="item : ${purchasedItems}">
+            <a th:href="@{/items/{id}(id=${item.id})}">
+                <img th:src="${item.images != null and #lists.size(item.images) > 0 ? item.images[0].imageUrl : (item.imageUrl != null ? item.imageUrl : '/images/placeholder.png')}" 
+                     alt="商品画像">
+                <h3 th:text="${item.name}"></h3>
+                <p class="price" th:text="'¥' + ${#numbers.formatInteger(item.price, 3, 'COMMA')}"></p>
+                <p class="purchase-date" th:text="'購入日: ' + ${#temporals.format(item.purchasedAt, 'yyyy/MM/dd')}"></p>
+            </a>
+        </div>
+    </div>
+    
+    <a th:href="@{/my-page}" class="button">マイページに戻る</a>
+</div>
+</body>
+</html>

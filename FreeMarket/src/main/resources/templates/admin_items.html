@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <title>商品管理</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+
+<div class="admin-container admin-body">
+
+  <div class="admin-header">
+    <h1>商品管理</h1>
+  </div>
+
+  <!-- 成功メッセージ -->
+  <div th:if="${successMessage}" class="success-message">
+    <p th:text="${successMessage}"></p>
+  </div>
+
+  <!-- エラーメッセージ -->
+  <div th:if="${errorMessage}" class="error-message">
+    <p th:text="${errorMessage}"></p>
+  </div>
+
+  <!-- 検索フォーム（あとで機能追加） -->
+  <form method="get" th:action="@{/admin/items}" class="admin-search">
+    <input type="text" name="itemId" placeholder="商品ID">
+    <input type="text" name="userId" placeholder="出品者ID">
+    <button type="submit" class="admin-button">検索</button>
+  </form>
+
+  <!-- 商品一覧 -->
+  <div class="item-grid">
+    <div class="item-card" th:each="item : ${items}">
+
+      <!-- 商品画像 -->
+      <img th:if="${item.imageUrl != null}"
+           th:src="@{${item.imageUrl}}"
+           alt="商品画像">
+
+      <div class="item-info">
+        <p>ID: <span th:text="${item.id}"></span></p>
+        <p class="item-name" th:text="${item.name}"></p>
+        <p>¥<span th:text="${item.price}"></span></p>
+        <p>出品者: <span th:text="${item.seller.name}"></span></p>
+        <p th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd HH:mm')}"></p>
+        <p>ステータス: <span th:text="${item.status}"></span></p>
+      </div>
+
+      <!-- 削除フォーム -->
+      <form th:action="@{/admin/items/{id}/delete(id=${item.id})}"
+            method="post"
+            class="delete-form">
+
+        <input type="text"
+               name="reason"
+               placeholder="削除理由"
+               required>
+
+        <button type="submit"
+                class="btn btn-delete"
+                onclick="return confirm('この商品を削除しますか？');">
+          削除
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ページネーション（後で追加） -->
+  <div class="pagination">
+    <!-- Page対応予定 -->
+  </div>
+
+</div>
+
+</body>
+</html>

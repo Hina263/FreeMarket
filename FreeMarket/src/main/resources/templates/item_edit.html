@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>商品編集</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="item-form-container">
+        <h1>商品を編集</h1>
+
+        <form th:action="@{/items/{id}/edit(id=${item.id})}" method="post" enctype="multipart/form-data">
+            
+            <div class="form-group">
+                <label for="name">商品名 *</label>
+                <input type="text" id="name" name="name" th:value="${item.name}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="price">価格（円） *</label>
+                <input type="number" id="price" name="price" th:value="${item.price}" required min="1">
+                <small class="form-text">※ 値上げはできません</small>
+            </div>
+
+            <div class="form-group">
+                <label for="condition">商品状態 *</label>
+                <select id="condition" name="condition" required>
+                    <option value="新品" th:selected="${item.condition == '新品'}">新品</option>
+                    <option value="ほぼ新品" th:selected="${item.condition == 'ほぼ新品'}">ほぼ新品</option>
+                    <option value="中古" th:selected="${item.condition == '中古'}">中古</option>
+                    <option value="傷あり" th:selected="${item.condition == '傷あり'}">傷あり</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="description">商品説明 *</label>
+                <textarea id="description" name="description" required th:text="${item.description}"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="status">出品状況 *</label>
+                <select id="status" name="status" required>
+                    <option value="出品中" th:selected="${item.status == '出品中'}">出品中</option>
+                    <option value="売却済み" th:selected="${item.status == '売却済み'}">売却済み</option>
+                    <option value="非公開" th:selected="${item.status == '非公開'}">非公開</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>現在の画像</label>
+                <div class="image-preview" th:if="${item.images != null and #lists.size(item.images) > 0}">
+                    <div class="preview-item" th:each="img, stat : ${item.images}">
+                        <img th:src="${img.imageUrl}" alt="商品画像">
+                        <span class="preview-number" th:text="${stat.index + 1}"></span>
+                    </div>
+                </div>
+                <small class="form-text">※ 画像の変更は現在サポートしていません</small>
+            </div>
+
+            <button type="submit" class="button">更新する</button>
+            <a th:href="@{/items/{id}(id=${item.id})}" class="button secondary">キャンセル</a>
+        </form>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>新規出品</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="container">
+        <div class="item-form-container">
+            <h1>新規出品</h1>
+
+            <!-- エラーメッセージ表示 -->
+            <div th:if="${errorMessage}" class="alert alert-danger">
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <!-- 成功メッセージ表示 -->
+            <div th:if="${successMessage}" class="alert alert-success">
+                <span th:text="${successMessage}"></span>
+            </div>
+
+            <form th:action="@{/items/save}" th:object="${item}" method="post" enctype="multipart/form-data">
+                <!-- CSRFトークン -->
+                <input type="hidden" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}" />
+
+                <div class="form-group">
+                    <label for="name">商品名:</label>
+                    <input type="text" id="name" th:field="*{name}" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="description">説明:</label>
+                    <textarea id="description" th:field="*{description}" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">価格:</label>
+                    <input type="number" id="price" th:field="*{price}" required min="1" />
+                </div>
+
+                <div class="form-group">
+                    <label for="condition">商品状態:</label>
+                    <select id="condition" th:field="*{condition}" required>
+                        <option value="">選択してください</option>
+                        <option value="新品">新品</option>
+                        <option value="ほぼ新品">ほぼ新品</option>
+                        <option value="中古">中古</option>
+                        <option value="傷あり">傷あり</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="images">商品画像（最大10枚）:</label>
+                    <input type="file" id="images" name="imageFiles" accept="image/*" multiple />
+                    <small class="form-text">Ctrl/Cmd を押しながらクリックで複数選択できます</small>
+                    <div id="preview" class="image-preview"></div>
+                </div>
+
+                <button type="submit" class="button">出品する</button>
+            </form>
+
+            <a th:href="@{/items/list}" class="back-link">出品一覧に戻る</a>
+        </div>
+    </div>
+
+    <script>
+        // 画像プレビュー機能
+        document.getElementById('images').addEventListener('change', function(e) {
+            const preview = document.getElementById('preview');
+            preview.innerHTML = '';
+            
+            const files = Array.from(e.target.files);
+            
+            if (files.length > 10) {
+                alert('画像は最大10枚までです');
+                e.target.value = '';
+                return;
+            }
+            
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    div.innerHTML = `
+                        <img src="${event.target.result}" alt="プレビュー ${index + 1}">
+                        <span class="preview-number">${index + 1}</span>
+                    `;
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+    </script>
+</body>
+</html>

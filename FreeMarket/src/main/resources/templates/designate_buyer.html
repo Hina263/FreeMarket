@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>購入者を指定</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <div class="item-form-container">
+        <h1>購入者を指定</h1>
+        
+        <div class="item-info-box">
+            <h3 th:text="${item.name}">商品名</h3>
+            <p th:text="'¥' + ${#numbers.formatInteger(item.price, 3, 'COMMA')}">価格</p>
+        </div>
+
+        <p class="description">この商品についてチャットしたことがあるユーザーの一覧です。特定のユーザーを指定すると、そのユーザーだけが購入できるようになります。</p>
+
+        <div th:if="${chatUsers.empty}" class="empty-message">
+            <p>まだチャットをしたユーザーがいません</p>
+            <a th:href="@{/items/{id}(id=${item.id})}" class="button">商品詳細に戻る</a>
+        </div>
+
+        <div th:unless="${chatUsers.empty}">
+            <h3>チャット相手一覧</h3>
+            
+            <div class="user-list">
+                <div class="user-item" th:each="user : ${chatUsers}">
+                    <div class="user-info">
+                        <p class="user-name" th:text="${user.name}">ユーザー名</p>
+                        <p class="user-email" th:text="${user.email}">メールアドレス</p>
+                    </div>
+                    <div class="user-actions">
+                        <form th:action="@{/items/{id}/designate-buyer(id=${item.id})}" method="post" style="display: inline;">
+                            <input type="hidden" name="buyerId" th:value="${user.id}">
+                            <button type="submit" class="button" 
+                                    th:classappend="${item.designatedBuyer != null and item.designatedBuyer.id == user.id} ? 'active' : ''">
+                                <span th:if="${item.designatedBuyer != null and item.designatedBuyer.id == user.id}">✓ 指定中</span>
+                                <span th:unless="${item.designatedBuyer != null and item.designatedBuyer.id == user.id}">この人を指定</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${item.designatedBuyer != null}" class="form-group" style="margin-top: 30px;">
+                <form th:action="@{/items/{id}/remove-designation(id=${item.id})}" method="post">
+                    <button type="submit" class="button danger">購入者指定を解除</button>
+                </form>
+            </div>
+
+            <a th:href="@{/items/{id}(id=${item.id})}" class="button secondary" style="margin-top: 20px; display: inline-block;">商品詳細に戻る</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+	  <head>
+	      <meta charset="UTF-8">
+	      <title>管理者ダッシュボード - フリマアプリ</title>
+
+	      <!-- 共通CSS -->
+	      <link rel="stylesheet" th:href="@{/css/style.css}">
+
+	      <!-- 管理者専用CSS -->
+	      <link rel="stylesheet" th:href="@{/css/admin.css}">
+	  </head>
+<body class="admin-body">
+
+<div class="container admin-container">
+
+    <!-- ===== ヘッダー ===== -->
+    <header class="admin-header">
+        <h1>管理者ダッシュボード</h1>
+        <p class="admin-welcome">
+            ようこそ、
+            <span sec:authentication="name"></span> さん（管理者）
+        </p>
+    </header>
+
+    <!-- ===== ナビゲーション ===== -->
+    <nav class="admin-nav">
+        <a th:href="@{/admin/items}" class="button admin-button">商品管理</a>
+        <a th:href="@{/admin/users}" class="button admin-button">ユーザー管理</a>
+        <a th:href="@{/admin/chats}" class="button admin-button">チャット監視</a>
+		<a href="/admin/inquiries" class="button admin-button">お問い合わせ一覧</a>
+        <a th:href="@{/admin/statistics}" class="button admin-button">統計画面</a>
+
+		<form th:action="@{/logout}" method="post" class="inline-form">
+		    <button type="submit" class="button admin-button admin-logout">
+		        ログアウト
+		    </button>
+		</form>
+    </nav>
+
+    <!-- ===== 最近の出品 ===== -->
+    <section class="admin-section">
+        <h2>最近の出品</h2>
+
+        <table class="admin-table">
+            <thead>
+            <tr>
+                <th>商品名</th>
+                <th>出品者</th>
+                <th>価格</th>
+                <th>ステータス</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${recentItems}">
+                <td th:text="${item.name}"></td>
+                <td th:text="${item.seller.name}"></td>
+                <td th:text="'¥' + ${#numbers.formatDecimal(item.price,0,'COMMA',0,'POINT')}"></td>
+                <td>
+                    <span class="status-label" th:text="${item.status}"></span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(recentItems)}">
+                <td colspan="4" class="empty-message">
+                    最近の出品はありません。
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- ===== 最近の注文 ===== -->
+    <section class="admin-section">
+        <h2>最近の注文</h2>
+
+        <table class="admin-table">
+            <thead>
+            <tr>
+                <th>商品名</th>
+                <th>購入者</th>
+                <th>価格</th>
+                <th>ステータス</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="order : ${recentOrders}">
+                <td th:text="${order.item.name}"></td>
+                <td th:text="${order.buyer.name}"></td>
+                <td th:text="'¥' + ${#numbers.formatDecimal(order.price,0,'COMMA',0,'POINT')}"></td>
+                <td>
+                    <span class="status-label" th:text="${order.status}"></span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(recentOrders)}">
+                <td colspan="4" class="empty-message">
+                    最近の注文はありません。
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+</div>
+
+</body>
+</html>
