@@ -442,6 +442,27 @@
 
 /* レスポンシブ対応 */
 @media (max-width: 768px) {
+    .admin-container {
+        padding: 16px;
+    }
+    
+    .admin-header {
+        flex-wrap: wrap;
+    }
+    
+    .admin-nav {
+        flex-direction: column;
+    }
+    
+    .admin-nav .admin-button {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .admin-stats {
+        grid-template-columns: 1fr;
+    }
+    
     .admin-chat-header {
         flex-direction: column;
         gap: 10px;
@@ -450,5 +471,23 @@
     
     .admin-message-bubble {
         max-width: 85%;
+    }
+    
+    .admin-chat-list-container {
+        overflow-x: auto;
+    }
+    
+    .admin-chat-table {
+        min-width: 500px;
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-container {
+        padding: 12px;
+    }
+    
+    .admin-header h1 {
+        font-size: 1.3rem;
     }
 }

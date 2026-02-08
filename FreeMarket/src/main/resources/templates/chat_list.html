@@ -2,11 +2,12 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>チャット一覧</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-<div class="container">
+<div class="container chat-list-page">
     <div class="chat-list-container">
         <h1>チャット一覧</h1>
         
@@ -34,8 +35,11 @@
                         </div>
                         
                         <div class="chat-preview">
-                            <!-- 最新メッセージのプレビュー表示は後で実装可能 -->
-                            <p class="item-price" th:text="'¥' + ${#numbers.formatInteger(room.item.price, 3, 'COMMA')}"></p>
+                            <p class="last-message" th:if="${lastMessageByRoom != null and lastMessageByRoom.get(room.id) != null}"
+                               th:text="${#strings.abbreviate(lastMessageByRoom.get(room.id).message, 40)}">最後のメッセージ</p>
+                            <p class="last-message empty" th:unless="${lastMessageByRoom != null and lastMessageByRoom.get(room.id) != null}">メッセージはまだありません</p>
+                            <span th:if="${unreadCountByRoom != null and unreadCountByRoom.get(room.id) != null and unreadCountByRoom.get(room.id) > 0}"
+                                  class="chat-new-badge">New</span>
                         </div>
                     </div>
                 </a>

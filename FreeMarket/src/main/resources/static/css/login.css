@@ -98,12 +98,29 @@ p a:hover {
   text-decoration: underline;
 }
 
-/* 下のリンク */
-p a {
-  color: #4CAF50;
-  text-decoration: none;
-}
+/* レスポンシブ */
+@media (max-width: 480px) {
+  body {
+    padding: 20px 12px;
+  }
 
-p a:hover {
-  text-decoration: underline;
+  .container {
+    width: 100%;
+    max-width: 400px;
+    padding: 24px 20px;
+  }
+
+  .header h1 {
+    font-size: 1.5rem;
+  }
+
+  h2 {
+    font-size: 1.1rem;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="email"] {
+    font-size: 16px;
+  }
 }

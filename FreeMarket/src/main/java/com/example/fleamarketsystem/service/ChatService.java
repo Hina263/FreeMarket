@@ -20,16 +20,13 @@ public class ChatService {
 	private final ChatRepository chatRepository;
 	private final ChatRoomRepository chatRoomRepository;
 	private final ItemRepository itemRepository;
-	private final LineNotifyService lineNotifyService;
 	private final NotificationService notificationService;
 
 	public ChatService(ChatRepository chatRepository, ChatRoomRepository chatRoomRepository,
-			ItemRepository itemRepository, LineNotifyService lineNotifyService,
-			NotificationService notificationService) {
+			ItemRepository itemRepository, NotificationService notificationService) {
 		this.chatRepository = chatRepository;
 		this.chatRoomRepository = chatRoomRepository;
 		this.itemRepository = itemRepository;
-		this.lineNotifyService = lineNotifyService;
 		this.notificationService = notificationService;
 	}
 
@@ -78,19 +75,18 @@ public class ChatService {
 		chatRoom.updateTimestamp();
 		chatRoomRepository.save(chatRoom);
 
-		// LINE通知送信
+		// 相手ユーザーに通知（アプリ内＋メール）
 		User receiver = sender.getId().equals(chatRoom.getBuyer().getId())
 				? chatRoom.getSeller()
 				: chatRoom.getBuyer();
 
-		if (receiver.getLineNotifyToken() != null) {
-			String notificationMessage = String.format(
-					"\n商品「%s」に関する新しいメッセージが届きました！\n送信者: %s\nメッセージ: %s",
-					chatRoom.getItem().getName(),
-					sender.getName(),
-					message);
-			lineNotifyService.sendMessage(receiver.getLineNotifyToken(), notificationMessage);
-		}
+		String notificationMessage = String.format(
+				"商品「%s」に関する新しいメッセージが届きました。\n送信者: %s\nメッセージ: %s",
+				chatRoom.getItem().getName(),
+				sender.getName(),
+				message);
+
+		notificationService.createNotification(receiver, "CHAT", notificationMessage, chatRoom.getItem());
 
 		return savedChat;
 	}
@@ -147,6 +143,17 @@ public class ChatService {
 				.orElseThrow(() -> new IllegalArgumentException("チャットルームが見つかりません"));
 
 		return chatRepository.countUnreadMessages(chatRoom, user);
+	}
+
+	/**
+	 * チャットルームの最新メッセージ取得
+	 */
+	public Optional<Chat> getLastMessage(Long chatRoomId) {
+		ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId).orElse(null);
+		if (chatRoom == null) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(chatRepository.findFirstByChatRoomOrderByCreatedAtDesc(chatRoom));
 	}
 
 	/**

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}"/>
+    <title th:text="${profileUser.name} + ' さんのプロフィール'">ユーザープロフィール</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="mypage-container">
+    <header class="mypage-header">
+        <a th:href="@{/items/list}" class="mypage-back">&larr; 商品一覧</a>
+        <h1 class="mypage-title">ユーザープロフィール</h1>
+    </header>
+
+    <main class="mypage-main">
+        <!-- プロフィールカード -->
+        <section class="mypage-profile-card user-profile-card">
+            <div class="mypage-avatar">
+                <span class="mypage-avatar-inner" th:text="${#strings.substring(profileUser.name, 0, 1)}">U</span>
+            </div>
+            <div class="mypage-profile-info">
+                <h2 class="mypage-greeting" th:text="${profileUser.name} + ' さん'">ユーザー名</h2>
+                <p class="mypage-email" th:text="${profileUser.email}">user@example.com</p>
+            </div>
+        </section>
+
+        <!-- 出品中の商品 -->
+        <section class="user-profile-items" th:if="${!sellingItems.empty}">
+            <h3 class="mypage-section-title">出品中の商品</h3>
+            <div class="item-grid">
+                <div class="item-card" th:each="item : ${sellingItems}">
+                    <a th:href="@{/items/{id}(id=${item.id})}">
+                        <img th:src="${item.images != null and #lists.size(item.images) > 0 ? item.images[0].imageUrl : '/images/placeholder.png'}"
+                             alt="商品画像">
+                        <h3 th:text="${item.name}"></h3>
+                        <p class="price" th:text="'¥' + ${#numbers.formatInteger(item.price, 3, 'COMMA')}"></p>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <a th:href="@{/items/list}" class="button secondary">商品一覧に戻る</a>
+    </main>
+</div>
+</body>
+</html>

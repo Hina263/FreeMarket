@@ -1,7 +1,11 @@
 package com.example.fleamarketsystem.controller;
 
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -9,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -48,8 +53,17 @@ public class ChatController {
 
 		List<ChatRoom> chatRooms = chatService.getUserChatRooms(currentUser);
 
+		Map<Long, Chat> lastMessageByRoom = new HashMap<>();
+		Map<Long, Long> unreadCountByRoom = new HashMap<>();
+		for (ChatRoom room : chatRooms) {
+			chatService.getLastMessage(room.getId()).ifPresent(m -> lastMessageByRoom.put(room.getId(), m));
+			unreadCountByRoom.put(room.getId(), chatService.getUnreadCount(room.getId(), currentUser));
+		}
+
 		model.addAttribute("chatRooms", chatRooms);
 		model.addAttribute("currentUser", currentUser);
+		model.addAttribute("lastMessageByRoom", lastMessageByRoom);
+		model.addAttribute("unreadCountByRoom", unreadCountByRoom);
 
 		return "chat_list";
 	}
@@ -109,11 +123,12 @@ public class ChatController {
 	}
 
 	/**
-	 * メッセージ送信
+	 * メッセージ送信（AJAXの場合はJSON返却、通常の場合はリダイレクト）
 	 */
 	@PostMapping("/room/{chatRoomId}/send")
-	public String sendMessage(@PathVariable Long chatRoomId,
+	public Object sendMessage(@PathVariable Long chatRoomId,
 			@RequestParam("message") String message,
+			@RequestHeader(value = "Accept", defaultValue = "") String accept,
 			@AuthenticationPrincipal UserDetails userDetails,
 			RedirectAttributes redirectAttributes) {
 		if (userDetails == null) {
@@ -128,7 +143,17 @@ public class ChatController {
 		User currentUser = userService.getUserByEmail(userDetails.getUsername())
 				.orElseThrow(() -> new RuntimeException("ユーザーが見つかりません"));
 
-		chatService.sendMessage(chatRoomId, currentUser, message);
+		Chat savedChat = chatService.sendMessage(chatRoomId, currentUser, message);
+
+		if (accept.contains("application/json")) {
+			Map<String, Object> body = new HashMap<>();
+			body.put("id", savedChat.getId());
+			body.put("message", savedChat.getMessage());
+			body.put("senderName", savedChat.getSender().getName());
+			body.put("createdAt", savedChat.getCreatedAt().format(DateTimeFormatter.ofPattern("MM/dd HH:mm")));
+			body.put("isCurrentUser", true);
+			return ResponseEntity.ok(body);
+		}
 
 		return "redirect:/chat/room/" + chatRoomId;
 	}

@@ -3,30 +3,84 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>マイページ - フリマアプリ</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-<div class="container">
-    <h1>マイページ</h1>
-    <p>ようこそ、<span th:text="${user.name}"></span>さん！</p>
-    
-    <div class="main-nav">
-        <a th:href="@{/my-page/selling}" class="button">出品管理</a>
-        <a th:href="@{/my-page/orders}" class="button">購入履歴</a>
-        <a th:href="@{/my-page/sales}" class="button">販売履歴</a>
-        <a th:href="@{/my-page/favorites}" class="button">お気に入り</a>
-        <a th:href="@{/my-page/reviews}" class="button">自分の評価</a>
-        <a th:href="@{/items/list}" class="button secondary">商品一覧に戻る</a>
-        <form th:action="@{/logout}" method="post" style="display:inline;">
-            <button type="submit" class="button danger">ログアウト</button>
-        </form>
-    </div>
-    
-    <h2>アカウント情報</h2>
-    <p><strong>名前:</strong> <span th:text="${user.name}"></span></p>
-    <p><strong>メールアドレス:</strong> <span th:text="${user.email}"></span></p>
-    <p><strong>役割:</strong> <span th:text="${user.role}"></span></p>
+<div class="mypage-container">
+    <!-- ヘッダー -->
+    <header class="mypage-header">
+        <a th:href="@{/items/list}" class="mypage-back">&larr; 商品一覧</a>
+        <h1 class="mypage-title">マイページ</h1>
+    </header>
+
+    <main class="mypage-main">
+        <!-- プロフィールカード -->
+        <section class="mypage-profile-card">
+            <div class="mypage-avatar">
+                <span class="mypage-avatar-inner" th:text="${#strings.substring(user.name, 0, 1)}">U</span>
+            </div>
+            <div class="mypage-profile-info">
+                <h2 class="mypage-greeting">ようこそ、<span th:text="${user.name}">ユーザー</span>さん</h2>
+                <p class="mypage-email" th:text="${user.email}">user@example.com</p>
+            </div>
+        </section>
+
+        <!-- メニューグリッド -->
+        <section class="mypage-menu-section">
+            <h3 class="mypage-section-title">メニュー</h3>
+            <div class="mypage-menu-grid">
+                <a th:href="@{/my-page/selling}" class="mypage-menu-card">
+                    <span class="mypage-menu-icon">📦</span>
+                    <span class="mypage-menu-label">出品管理</span>
+                    <span class="mypage-menu-desc">出品中の商品を管理</span>
+                </a>
+                <a th:href="@{/my-page/orders}" class="mypage-menu-card">
+                    <span class="mypage-menu-icon">🛒</span>
+                    <span class="mypage-menu-label">購入履歴</span>
+                    <span class="mypage-menu-desc">購入した商品を確認</span>
+                </a>
+                <a th:href="@{/my-page/sales}" class="mypage-menu-card">
+                    <span class="mypage-menu-icon">💰</span>
+                    <span class="mypage-menu-label">販売履歴</span>
+                    <span class="mypage-menu-desc">売却した商品の一覧</span>
+                </a>
+                <a th:href="@{/my-page/favorites}" class="mypage-menu-card">
+                    <span class="mypage-menu-icon">♥</span>
+                    <span class="mypage-menu-label">お気に入り</span>
+                    <span class="mypage-menu-desc">保存した商品を見る</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- アカウント情報 -->
+        <section class="mypage-account-section">
+            <h3 class="mypage-section-title">アカウント情報</h3>
+            <div class="mypage-account-card">
+                <div class="mypage-account-row">
+                    <span class="mypage-account-label">名前</span>
+                    <span class="mypage-account-value" th:text="${user.name}">-</span>
+                </div>
+                <div class="mypage-account-row">
+                    <span class="mypage-account-label">メールアドレス</span>
+                    <span class="mypage-account-value" th:text="${user.email}">-</span>
+                </div>
+                <div class="mypage-account-row">
+                    <span class="mypage-account-label">役割</span>
+                    <span class="mypage-account-value" th:text="${user.role}">USER</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- フッターアクション -->
+        <section class="mypage-footer-actions">
+            <a th:href="@{/items/list}" class="button secondary">商品一覧に戻る</a>
+            <form th:action="@{/logout}" method="post" class="mypage-logout-form">
+                <button type="submit" class="button danger">ログアウト</button>
+            </form>
+        </section>
+    </main>
 </div>
 </body>
 </html>

@@ -2,271 +2,166 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" th:content="${_csrf?.token}"/>
     <meta name="_csrf_header" th:content="${_csrf?.headerName}"/>
     <title th:text="${item.name} + ' の詳細'">商品詳細</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-<div class="container">
-    <div class="item-detail-container">
-        <div class="item-detail-content">
-            <!-- 左側：商品情報 -->
-            <div class="item-detail-left">
-                <h1 th:text="${item.name}"></h1>
-                
-                <p class="price" th:text="'¥' + ${#numbers.formatInteger(item.price, 3, 'COMMA')}"></p>
+<div class="item-detail-wrapper">
+    <header class="item-detail-header">
+        <a th:href="@{/items/list}" class="item-detail-back">&larr; 商品一覧</a>
+    </header>
 
-                <div th:if="${sellerBanned}" class="alert alert-danger">
-                    出品者はBANされています。この商品は購入できません。
-                </div>
-
-                <div th:if="${sellerLocked}" class="alert alert-danger">
-                    出品者は利用制限中です。購入はできません。
-                </div>
-
-                <p class="condition">商品状態：<span th:text="${item.condition}"></span></p>
-                <p class="status">出品状況：<span th:text="${item.status}"></span></p>
-                
-                <!-- 購入者が指定されている場合の表示（全員に見える） -->
-                <div th:if="${item.designatedBuyer != null}" class="designated-buyer-notice">
-                    <p class="notice-icon">🔒</p>
-                    <p class="notice-text">
-                        この商品は <strong th:text="${item.designatedBuyer.name}"></strong> さん専用です
-                    </p>
-                </div>
-
-                <!-- 出品者以外だけ購入可能 -->
-                <div th:if="${!isSeller}">
-                    <!-- 購入者が指定されている場合 -->
-                    <div th:if="${item.designatedBuyer != null}">
-                        <!-- 自分が指定されている -->
-                        <form th:if="${currentUser != null and item.designatedBuyer.id == currentUser.id}" 
-                              th:action="@{/purchase/{id}(id=${item.id})}" method="post">
-                            <button type="submit" class="button buy">購入する（あなた専用）</button>
-                        </form>
-                        <!-- 他の人が指定されている -->
-                        <div th:unless="${currentUser != null and item.designatedBuyer.id == currentUser.id}" 
-                             class="alert alert-danger">
-                            ⚠️ この商品は他のユーザー専用です。購入できません。
+    <main class="item-detail-main">
+        <div class="item-detail-layout">
+            <!-- 左：画像エリア -->
+            <div class="item-detail-gallery">
+                <div class="item-gallery-frame" th:classappend="${item.status == '売却済み'} ? 'sold' : ''">
+                    <div th:if="${item.status == '売却済み'}" class="sold-out-overlay-detail">
+                        <div class="sold-out-text-detail">
+                            <span class="sold">SOLD</span>
+                            <span class="out">OUT</span>
                         </div>
                     </div>
-                    
-                    <!-- 購入者指定なし（誰でも購入可） -->
-                    <form th:if="${item.designatedBuyer == null}" 
-                          th:action="@{/purchase/{id}(id=${item.id})}" method="post">
-                        <button type="submit" class="button buy">購入する</button>
-                    </form>
+                    <div th:if="${item.images != null and #lists.size(item.images) > 0}" class="image-slider-container">
+                        <img id="mainImage" th:src="${item.images[0].imageUrl}" alt="商品画像" class="item-detail-main-image">
+                        <div class="slider-controls" th:if="${#lists.size(item.images) > 1}">
+                            <button class="slider-btn" onclick="changeImage(-1)">‹</button>
+                            <button class="slider-btn" onclick="changeImage(1)">›</button>
+                        </div>
+                        <div class="thumbnail-container" th:if="${#lists.size(item.images) > 1}">
+                            <img th:each="img, stat : ${item.images}" th:src="${img.imageUrl}"
+                                 th:attr="data-index=${stat.index}" th:classappend="${stat.index == 0} ? 'active' : ''"
+                                 class="thumbnail" onclick="selectImage(this)">
+                        </div>
+                    </div>
+                    <div th:if="${item.images == null or #lists.size(item.images) == 0}" class="item-image">
+                        <img th:src="${item.imageUrl != null ? item.imageUrl : '/images/placeholder.png'}" alt="商品画像">
+                    </div>
                 </div>
-                
-                <!-- 出品者にも指定中であることを表示 -->
-                <div th:if="${isSeller and item.designatedBuyer != null}" class="seller-designation-notice">
-                    ✓ <strong th:text="${item.designatedBuyer.name}"></strong> さんを購入者に指定中
-                </div>
-                
-                <!-- 出品者以外だけチャット可能 -->
-                <div th:if="${!isSeller}" class="chat-action">
-                    <a th:href="@{/chat/item/{id}(id=${item.id})}" class="button secondary">
-                        💬 出品者に質問する
-                    </a>
-                </div>
-                
-                <h3>商品説明</h3>
-                <p class="description" th:text="${item.description}"></p>
+            </div>
 
-                <!-- お気に入りボタン -->
-                <button class="favorite-btn-detail" 
-                        th:attr="data-item-id=${item.id}"
-                        th:classappend="${isFavorited} ? 'favorited' : ''"
-                        onclick="toggleFavoriteDetail(this)">
+            <!-- スマホ用：右上に名前 + お気に入り（768px以下で表示） -->
+            <div class="item-detail-mobile-head">
+                <h1 class="item-detail-title" th:text="${item.name}">商品名</h1>
+                <button class="favorite-btn-detail" th:attr="data-item-id=${item.id}"
+                        th:classappend="${isFavorited} ? 'favorited' : ''" onclick="toggleFavoriteDetail(this)">
                     <span class="heart">♥</span>
                     <span class="label" th:text="${isFavorited} ? 'お気に入り済み' : 'お気に入りに追加'"></span>
                 </button>
-                
-                <p class="seller">出品者：<span th:text="${item.seller.name}"></span></p>
-                <p class="created-at">出品日：<span th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd HH:mm')}"></span></p>
-
-                <div class="actions" th:if="${#authentication.name == item.seller.email}">
-                    <a th:href="@{'/items/' + ${item.id} + '/edit'}" class="button">編集</a>
-                    <a th:href="@{'/items/' + ${item.id} + '/designate-buyer'}" class="button secondary">購入者を指定</a>
-                    <form th:action="@{'/items/' + ${item.id} + '/delete'}" method="post"
-                          onsubmit="return confirm('本当に削除しますか？');" style="display: inline;">
-                        <button type="submit" class="button delete">削除</button>
-                    </form>
-                </div>
-
-                <a th:href="@{/items/list}" class="button" style="width: fit-content; display: inline-block;">商品一覧に戻る</a>
             </div>
 
-            <!-- 右側：商品画像スライダー -->
-            <div class="item-detail-right">
-                <!-- SOLD OUTオーバーレイ -->
-                <div th:if="${item.status == '売却済み'}" class="sold-out-overlay-detail">
-                    <div class="sold-out-text-detail">
-                        <span class="sold">SOLD</span>
-                        <span class="out">OUT</span>
+            <!-- 右：情報エリア -->
+            <div class="item-detail-info">
+                <div class="item-detail-card">
+                    <h1 class="item-detail-title item-detail-title-desktop" th:text="${item.name}">商品名</h1>
+                    <p class="item-detail-price" th:text="'¥' + ${#numbers.formatInteger(item.price, 3, 'COMMA')}">¥0</p>
+                    <div class="item-detail-meta">
+                        <span class="meta-badge" th:text="${item.condition}">状態</span>
+                        <span class="meta-badge status" th:text="${item.status}">出品中</span>
                     </div>
-                </div>
-                
-                <!-- 複数画像がある場合 -->
-                <div th:if="${item.images != null and #lists.size(item.images) > 0}" class="image-slider-container">
-                    <div class="image-slider">
-                        <!-- メイン画像 -->
-                        <img id="mainImage" 
-                             th:src="${#lists.size(item.images) > 0 ? item.images[0].imageUrl : '/images/placeholder.png'}"
-                             alt="商品画像"
-                             class="slider-main-image">
-                        
-                        <!-- 前後ボタン -->
-                        <div class="slider-controls" th:if="${#lists.size(item.images) > 1}">
-                            <button class="slider-btn" id="prevBtn" onclick="changeImage(-1)">‹</button>
-                            <button class="slider-btn" id="nextBtn" onclick="changeImage(1)">›</button>
+
+                    <div th:if="${sellerBanned}" class="alert alert-danger">出品者はBANされています。購入できません。</div>
+                    <div th:if="${sellerLocked}" class="alert alert-danger">出品者は利用制限中です。購入できません。</div>
+
+                    <div th:if="${item.designatedBuyer != null}" class="designated-buyer-notice">
+                        <p class="notice-icon">🔒</p>
+                        <p class="notice-text">この商品は <strong th:text="${item.designatedBuyer.name}"></strong> さん専用です</p>
+                    </div>
+
+                    <!-- アクションボタン群 -->
+                    <div class="item-detail-actions">
+                        <div th:if="${!isSeller and item.status != '売却済み'}">
+                            <form th:if="${item.designatedBuyer == null or (currentUser != null and item.designatedBuyer.id == currentUser.id)}"
+                                  th:action="@{/orders/initiate-purchase(itemId=${item.id})}" method="post" class="action-form">
+                                <button type="submit" class="button buy-btn">
+                                    <span th:text="${item.designatedBuyer != null ? '購入する（あなた専用）' : '購入する'}">購入する</span>
+                                </button>
+                            </form>
+                            <div th:unless="${currentUser != null and item.designatedBuyer != null and item.designatedBuyer.id == currentUser.id}"
+                                 th:if="${item.designatedBuyer != null}" class="alert alert-danger">
+                                ⚠️ この商品は他のユーザー専用です
+                            </div>
                         </div>
+
+                        <a th:if="${!isSeller}" th:href="@{/chat/item/{id}(id=${item.id})}" class="button secondary">💬 出品者に質問</a>
+
+                        <button class="favorite-btn-detail" th:attr="data-item-id=${item.id}"
+                                th:classappend="${isFavorited} ? 'favorited' : ''" onclick="toggleFavoriteDetail(this)">
+                            <span class="heart">♥</span>
+                            <span class="label" th:text="${isFavorited} ? 'お気に入り済み' : 'お気に入りに追加'"></span>
+                        </button>
                     </div>
-                    
-                    <!-- 画像カウンター -->
-                    <div class="image-counter" th:if="${#lists.size(item.images) > 1}">
-                        <span id="currentIndex">1</span> / <span th:text="${#lists.size(item.images)}"></span>
-                    </div>
-                    
-                    <!-- サムネイル一覧 -->
-                    <div class="thumbnail-container" th:if="${#lists.size(item.images) > 1}">
-                        <img th:each="img, stat : ${item.images}"
-                             th:src="${img.imageUrl}"
-                             th:attr="data-index=${stat.index}"
-                             th:classappend="${stat.index == 0} ? 'active' : ''"
-                             class="thumbnail"
-                             onclick="selectImage(this)"
-                             alt="サムネイル">
+
+                    <!-- 出品者 -->
+                    <div class="item-detail-seller">
+                        <span class="seller-label">出品者</span>
+                        <a th:href="@{/users/{id}(id=${item.seller.id})}" class="seller-link" th:text="${item.seller.name}">出品者名</a>
+                        <span class="seller-date" th:text="${#temporals.format(item.createdAt, 'yyyy/MM/dd')}">出品日</span>
                     </div>
                 </div>
-                
-                <!-- 画像がない場合 -->
-                <div th:if="${item.images == null or #lists.size(item.images) == 0}" class="item-image">
-                    <img th:src="${item.imageUrl != null ? item.imageUrl : '/images/placeholder.png'}"
-                         alt="商品画像">
+
+                <!-- 商品説明 -->
+                <div class="item-detail-card">
+                    <h3 class="card-title">商品説明</h3>
+                    <p class="item-description" th:text="${item.description}">説明文</p>
                 </div>
+
+                <!-- 出品者用メニュー -->
+                <div class="item-detail-card" th:if="${isSeller}">
+                    <div th:if="${item.designatedBuyer != null}" class="seller-designation-notice">
+                        ✓ <strong th:text="${item.designatedBuyer.name}"></strong> さんを購入者に指定中
+                    </div>
+                    <div class="seller-actions">
+                        <a th:href="@{'/items/' + ${item.id} + '/edit'}" class="button">編集</a>
+                        <a th:href="@{'/items/' + ${item.id} + '/designate-buyer'}" class="button secondary">購入者を指定</a>
+                        <form th:action="@{'/items/' + ${item.id} + '/delete'}" method="post" onsubmit="return confirm('本当に削除しますか？');" class="seller-action-form">
+                            <button type="submit" class="button delete">削除</button>
+                        </form>
+                    </div>
+                </div>
+
+                <a th:href="@{/items/list}" class="button secondary back-btn">商品一覧に戻る</a>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 
 <script>
-// 画像データをDOMから取得
 const images = [];
-document.querySelectorAll('.thumbnail').forEach((thumb) => {
-    images.push({
-        imageUrl: thumb.src,
-        index: parseInt(thumb.getAttribute('data-index'))
-    });
+document.querySelectorAll('.thumbnail').forEach((t) => {
+    images.push({ imageUrl: t.src, index: parseInt(t.getAttribute('data-index')) });
 });
-
 let currentImageIndex = 0;
-
-// 画像を変更
-function changeImage(direction) {
+function changeImage(d) {
     if (images.length === 0) return;
-    
-    currentImageIndex += direction;
-    
-    // ループ処理
-    if (currentImageIndex < 0) {
-        currentImageIndex = images.length - 1;
-    } else if (currentImageIndex >= images.length) {
-        currentImageIndex = 0;
-    }
-    
-    updateImage();
+    currentImageIndex = (currentImageIndex + d + images.length) % images.length;
+    const main = document.getElementById('mainImage');
+    if (main && images[currentImageIndex]) main.src = images[currentImageIndex].imageUrl;
+    document.querySelectorAll('.thumbnail').forEach((t, i) => t.classList.toggle('active', i === currentImageIndex));
 }
-
-// サムネイルをクリック
-function selectImage(thumbnail) {
-    const index = parseInt(thumbnail.getAttribute('data-index'));
-    currentImageIndex = index;
-    updateImage();
+function selectImage(el) {
+    const i = parseInt(el.getAttribute('data-index'));
+    if (!isNaN(i)) { currentImageIndex = i; changeImage(0); }
 }
-
-// 画像とUIを更新
-function updateImage() {
-    if (images.length === 0) return;
-    
-    // メイン画像を更新
-    const mainImage = document.getElementById('mainImage');
-    if (mainImage && images[currentImageIndex]) {
-        mainImage.src = images[currentImageIndex].imageUrl;
-    }
-    
-    // カウンターを更新
-    const counterElement = document.getElementById('currentIndex');
-    if (counterElement) {
-        counterElement.textContent = currentImageIndex + 1;
-    }
-    
-    // サムネイルのactiveクラスを更新
-    const thumbnails = document.querySelectorAll('.thumbnail');
-    thumbnails.forEach((thumb, index) => {
-        if (index === currentImageIndex) {
-            thumb.classList.add('active');
-        } else {
-            thumb.classList.remove('active');
-        }
-    });
-}
-
-// キーボード操作対応
-document.addEventListener('keydown', function(e) {
-    if (images.length > 0) {
-        if (e.key === 'ArrowLeft') {
-            changeImage(-1);
-        } else if (e.key === 'ArrowRight') {
-            changeImage(1);
-        }
-    }
-});
-
-// お気に入りトグル
-function toggleFavoriteDetail(button) {
-    const itemId = button.getAttribute('data-item-id');
-    const label = button.querySelector('.label');
-    
-    const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
-    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content');
-    
-    const headers = {
-        'Content-Type': 'application/json',
-    };
-    
-    if (csrfToken && csrfHeader) {
-        headers[csrfHeader] = csrfToken;
-    }
-    
-    fetch(`/items/favorites/toggle/${itemId}`, {
-        method: 'POST',
-        headers: headers
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            if (data.isFavorited) {
-                button.classList.add('favorited');
-                label.textContent = 'お気に入り済み';
-            } else {
-                button.classList.remove('favorited');
-                label.textContent = 'お気に入りに追加';
+function toggleFavoriteDetail(btn) {
+    const id = btn.getAttribute('data-item-id');
+    const csrf = document.querySelector('meta[name="_csrf"]')?.content;
+    const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+    const h = {'Content-Type':'application/json'}; if (csrf && header) h[header] = csrf;
+    fetch('/items/favorites/toggle/' + id, { method: 'POST', headers: h })
+        .then(r => r.json()).then(d => {
+            if (d.success) {
+                document.querySelectorAll('.favorite-btn-detail[data-item-id="' + id + '"]').forEach(function(b) {
+                    b.classList.toggle('favorited', d.isFavorited);
+                    const label = b.querySelector('.label') || b.querySelectorAll('span')[1];
+                    if (label) label.textContent = d.isFavorited ? 'お気に入り済み' : 'お気に入りに追加';
+                });
             }
-        } else {
-            alert(data.message || 'お気に入りの追加に失敗しました');
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('エラーが発生しました');
-    });
+        }).catch(() => alert('エラーが発生しました'));
 }
-
-// デバッグ用
-console.log('Images loaded:', images.length);
 </script>
-
 </body>
 </html>

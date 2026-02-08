@@ -22,4 +22,3 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 cloudinary.cloud-name=dj2zmjf6a
 cloudinary.api-key=439531565812188
 cloudinary.api-secret=mJtHrQyZwF69mOwahmT1koaGAmw
-

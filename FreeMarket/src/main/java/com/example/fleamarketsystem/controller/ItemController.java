@@ -2,6 +2,7 @@ package com.example.fleamarketsystem.controller;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -139,7 +140,13 @@ public class ItemController {
 			User loginUser = userService.getUserByEmail(userDetails.getUsername()).orElse(null);
 			if (loginUser != null) {
 				favoriteItemIds = favoriteService.getFavoriteItemIds(loginUser);
+				model.addAttribute("notifications", notificationService.getUnreadNotifications(loginUser));
+				model.addAttribute("unreadNotificationCount", notificationService.getUnreadCount(loginUser));
 			}
+		}
+		if (!model.containsAttribute("notifications")) {
+			model.addAttribute("notifications", Collections.emptyList());
+			model.addAttribute("unreadNotificationCount", 0L);
 		}
 
 		model.addAttribute("items", itemPage);

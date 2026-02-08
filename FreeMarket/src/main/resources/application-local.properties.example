@@ -1,0 +1,9 @@
+# 使い方: このファイルを application-local.properties にコピーし、
+# 実際のStripeキーを設定してください。
+# application-local.properties は .gitignore で除外済み（GitHubに上げません）
+#
+# cp application-local.properties.example application-local.properties
+
+# Stripe
+stripe.public.key=pk_test_xxxx
+stripe.api.secretKey=sk_test_xxxx

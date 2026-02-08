@@ -27,15 +27,15 @@ public class AppOrderService {
 	private final ItemRepository itemRepository;
 	private final ItemService itemService;
 	private final StripeService stripeService;
-	private final LineNotifyService lineNotifyService;
+	private final NotificationService notificationService;
 
 	public AppOrderService(AppOrderRepository appOrderRepository, ItemRepository itemRepository,
-			ItemService itemService, StripeService stripeService, LineNotifyService lineNotifyService) {
+			ItemService itemService, StripeService stripeService, NotificationService notificationService) {
 		this.appOrderRepository = appOrderRepository;
 		this.itemRepository = itemRepository;
 		this.itemService = itemService;
 		this.stripeService = stripeService;
-		this.lineNotifyService = lineNotifyService;
+		this.notificationService = notificationService;
 	}
 
 	@Transactional
@@ -68,13 +68,15 @@ public class AppOrderService {
 		appOrder.setStatus("購入済");
 		itemService.markItemAsSold(appOrder.getItem().getId());
 		AppOrder savedOrder = appOrderRepository.save(appOrder);
-		if (savedOrder.getItem().getSeller().getLineNotifyToken() != null) {
-			String message = String.format("\n 商品が購入されました！\n 商品名: %s\n 購入者: %s\n 価格: ¥%s",
-					savedOrder.getItem().getName(),
-					savedOrder.getBuyer().getName(),
-					savedOrder.getPrice());
-			lineNotifyService.sendMessage(savedOrder.getItem().getSeller().getLineNotifyToken(), message);
-		}
+
+		// 出品者に購入完了の通知（アプリ内＋メール）
+		String message = String.format("あなたの出品した商品「%s」が購入されました。\n購入者: %s\n価格: ¥%s",
+				savedOrder.getItem().getName(),
+				savedOrder.getBuyer().getName(),
+				savedOrder.getPrice());
+		notificationService.createNotification(savedOrder.getItem().getSeller(), "PURCHASE", message,
+				savedOrder.getItem());
+
 		return savedOrder;
 	}
 
@@ -95,24 +97,11 @@ public class AppOrderService {
 		AppOrder appOrder = appOrderRepository.findById(orderId)
 				.orElseThrow(() -> new IllegalArgumentException("Order not found"));
 		appOrder.setStatus("発送済");
-		AppOrder savedOrder = appOrderRepository.save(appOrder);
-		if (savedOrder.getBuyer().getLineNotifyToken() != null) {
-			String message = String.format("\n 購入した商品が発送されました！\n 商品名: %s\n 出品者: %s",
-					savedOrder.getItem().getName(),
-					savedOrder.getItem().getSeller().getName());
-			lineNotifyService.sendMessage(savedOrder.getBuyer().getLineNotifyToken(), message);
-		}
+		appOrderRepository.save(appOrder);
 	}
 
 	public Optional<AppOrder> getOrderById(Long orderId) {
 		return appOrderRepository.findById(orderId);
-	}
-
-	public Optional<Long> getLatestCompletedOrderId() {
-		return appOrderRepository.findAll().stream()
-				.filter(o -> "購入済".equals(o.getStatus()))
-				.map(AppOrder::getId)
-				.max(Long::compare);
 	}
 
 	public BigDecimal getTotalSales(LocalDate startDate, LocalDate endDate) {

@@ -2,30 +2,46 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>販売履歴</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>出品管理</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <div class="container">
-    <h1>販売履歴</h1>
-    
-    <div th:if="${soldItems.empty}" class="empty-message">
-        <p>販売履歴はありません</p>
+    <h1>出品管理</h1>
+
+    <div th:if="${sellingItems.empty}" class="empty-message">
+        <p>出品中の商品はありません</p>
     </div>
-    
-    <div class="item-grid" th:unless="${soldItems.empty}">
-        <div class="item-card" th:each="item : ${soldItems}">
-            <a th:href="@{/items/{id}(id=${item.id})}">
-                <img th:src="${item.images != null and #lists.size(item.images) > 0 ? item.images[0].imageUrl : (item.imageUrl != null ? item.imageUrl : '/images/placeholder.png')}" 
+
+    <div class="item-grid" th:unless="${sellingItems.empty}">
+        <div class="item-card seller-item-card"
+             th:each="item : ${sellingItems}"
+             th:classappend="${item.status == '売却済み'} ? ' sold-out' : ''">
+            <a th:href="@{/items/{id}(id=${item.id})}" class="seller-item-link">
+                <div th:if="${item.status == '売却済み'}" class="sold-out-overlay">
+                    <div class="sold-out-text">
+                        <span class="sold">SOLD</span>
+                        <span class="out">OUT</span>
+                    </div>
+                </div>
+                <img th:src="${item.images != null and #lists.size(item.images) > 0 ? item.images[0].imageUrl : (item.imageUrl != null ? item.imageUrl : '/images/placeholder.png')}"
                      alt="商品画像">
                 <h3 th:text="${item.name}"></h3>
                 <p class="price" th:text="'¥' + ${#numbers.formatInteger(item.price, 3, 'COMMA')}"></p>
-                <p class="buyer-info" th:text="'購入者: ' + ${item.buyer.name}"></p>
-                <p class="purchase-date" th:text="'販売日: ' + ${#temporals.format(item.purchasedAt, 'yyyy/MM/dd')}"></p>
+                <p class="condition" th:text="${item.status}"></p>
+                <p th:if="${item.status == '売却済み' and item.buyer != null}" class="buyer-info"
+                   th:text="'購入者: ' + ${item.buyer.name}"></p>
+                <p th:if="${item.status == '売却済み' and item.purchasedAt != null}" class="purchase-date"
+                   th:text="'販売日: ' + ${#temporals.format(item.purchasedAt, 'yyyy/MM/dd')}"></p>
             </a>
+            <div th:if="${item.status == '出品中'}" class="seller-item-actions">
+                <a th:href="@{'/items/' + ${item.id} + '/edit'}" class="button secondary">編集</a>
+                <a th:href="@{'/items/' + ${item.id} + '/designate-buyer'}" class="button">購入者指定</a>
+            </div>
         </div>
     </div>
-    
+
     <a th:href="@{/my-page}" class="button">マイページに戻る</a>
 </div>
 </body>

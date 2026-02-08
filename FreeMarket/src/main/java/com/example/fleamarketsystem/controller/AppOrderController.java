@@ -85,15 +85,7 @@ public class AppOrderController {
 		try {
 			appOrderService.completePurchase(paymentIntentId);
 			redirectAttributes.addFlashAttribute("successMessage", "商品を購入しました！");
-
-			return appOrderService.getLatestCompletedOrderId()
-					.map(orderId -> "redirect:/reviews/new/" + orderId)
-					.orElseGet(() -> {
-						redirectAttributes.addFlashAttribute("errorMessage",
-								"購入は完了しましたが、評価ページへのリダイレクトに失敗しました。");
-						return "redirect:/my-page/orders";
-					});
-
+			return "redirect:/my-page/orders";
 		} catch (StripeException | IllegalStateException e) {
 			redirectAttributes.addFlashAttribute("errorMessage",
 					"決済処理中にエラーが発生しました: " + e.getMessage());

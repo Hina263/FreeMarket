@@ -1,5 +1,7 @@
 package com.example.fleamarketsystem.controller;
 
+import java.util.List;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -11,7 +13,6 @@ import com.example.fleamarketsystem.entity.User;
 import com.example.fleamarketsystem.service.AppOrderService;
 import com.example.fleamarketsystem.service.FavoriteService;
 import com.example.fleamarketsystem.service.ItemService;
-import com.example.fleamarketsystem.service.ReviewService;
 import com.example.fleamarketsystem.service.UserService;
 
 @Controller
@@ -22,15 +23,13 @@ public class UserController {
 	private final ItemService itemService;
 	private final AppOrderService appOrderService;
 	private final FavoriteService favoriteService;
-	private final ReviewService reviewService;
 
 	public UserController(UserService userService, ItemService itemService, AppOrderService appOrderService,
-			FavoriteService favoriteService, ReviewService reviewService) {
+			FavoriteService favoriteService) {
 		this.userService = userService;
 		this.itemService = itemService;
 		this.appOrderService = appOrderService;
 		this.favoriteService = favoriteService;
-		this.reviewService = reviewService;
 	}
 
 	@GetMapping
@@ -73,13 +72,5 @@ public class UserController {
 				.orElseThrow(() -> new RuntimeException("User not found"));
 		model.addAttribute("favoriteItems", favoriteService.getFavoriteItemsByUser(currentUser));
 		return "my_favorites";
-	}
-
-	@GetMapping("/reviews")
-	public String myReviews(@AuthenticationPrincipal UserDetails userDetails, Model model) {
-		User currentUser = userService.getUserByEmail(userDetails.getUsername())
-				.orElseThrow(() -> new RuntimeException("User not found"));
-		model.addAttribute("reviews", reviewService.getReviewsByReviewer(currentUser));
-		return "user_reviews";
 	}
 }

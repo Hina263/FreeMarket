@@ -22,13 +22,10 @@ public class NotificationService {
 	}
 
 	@Autowired
-	private LineNotifyService lineNotifyService;
-
-	@Autowired
 	private EmailService emailService; // 後で作成
 
 	/**
-	 * 通知を作成して保存、LINE・メール送信
+	 * 通知を作成して保存し、メール送信
 	 */
 	@Transactional
 	public void createNotification(User user, String type, String message, Item relatedItem) {
@@ -40,11 +37,6 @@ public class NotificationService {
 		notification.setRelatedItem(relatedItem);
 		notification.setRead(false);
 		notificationRepository.save(notification);
-
-		// LINE通知送信（トークンがある場合のみ）
-		if (user.getLineNotifyToken() != null && !user.getLineNotifyToken().isEmpty()) {
-			lineNotifyService.sendNotification(user.getLineNotifyToken(), message);
-		}
 
 		// メール通知送信
 		if (user.getEmail() != null && !user.getEmail().isEmpty()) {
@@ -75,6 +67,18 @@ public class NotificationService {
 		if (notification != null) {
 			notification.setRead(true);
 			notificationRepository.save(notification);
+		}
+	}
+
+	/**
+	 * ユーザーの全未読通知を既読にする
+	 */
+	@Transactional
+	public void markAllAsRead(User user) {
+		List<Notification> unread = notificationRepository.findByUserAndIsReadFalseOrderByCreatedAtDesc(user);
+		for (Notification n : unread) {
+			n.setRead(true);
+			notificationRepository.save(n);
 		}
 	}
 }

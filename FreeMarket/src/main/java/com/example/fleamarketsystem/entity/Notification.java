@@ -47,4 +47,17 @@ public class Notification {
 	public void onCreate() {
 		this.createdAt = LocalDateTime.now();
 	}
+
+	/**
+	 * 通知の遷移先URL（ベルパネル用）
+	 */
+	public String getUrl() {
+		if ("CHAT".equals(type)) {
+			return "/chat/list";
+		}
+		if (relatedItem != null) {
+			return "/items/" + relatedItem.getId();
+		}
+		return "/chat/list";
+	}
 }

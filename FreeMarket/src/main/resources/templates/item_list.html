@@ -2,6 +2,7 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="_csrf" th:content="${_csrf?.token}"/>
 <meta name="_csrf_header" th:content="${_csrf?.headerName}"/>
 <title>商品一覧</title>
@@ -64,19 +65,24 @@
                 <span class="icon">➕</span>
                 <span class="label">出品</span>
             </a>
-
             <a th:href="@{/chat/list}" class="icon-with-label">
                 <span class="icon">💬</span>
                 <span class="label">チャット</span>
             </a>
-
             <a th:href="@{/my-page}" class="icon-with-label">
                 <span class="icon">👤</span>
                 <span class="label">マイページ</span>
             </a>
-
-            <!-- 🔔 通知ボタン -->
-            <button id="notification-btn" class="notification-btn">🔔</button>
+            <!-- 🔔 通知ボタン（アイコンレイアウトを他と統一） -->
+            <a href="javascript:void(0)" id="notification-btn" class="icon-with-label notification-icon">
+                <span class="icon">🔔</span>
+                <span class="label">
+                    通知
+                    <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+                          class="notification-badge"
+                          th:text="${unreadNotificationCount}"></span>
+                </span>
+            </a>
         </div>
 
         <form id="search-form" th:action="@{/items/list}" method="get"></form>
@@ -84,8 +90,18 @@
 
     <!-- 商品一覧 -->
     <div class="item-grid">
-        <div class="item-card" th:each="item : ${items}">
+        <div class="item-card"
+             th:each="item : ${items}"
+             th:classappend="${item.status == '売却済み'} ? ' sold-out' : ''">
             <a th:href="@{/items/{id}(id=${item.id})}">
+                <!-- SOLD OUT オーバーレイ -->
+                <div th:if="${item.status == '売却済み'}" class="sold-out-overlay">
+                    <div class="sold-out-text">
+                        <span class="sold">SOLD</span>
+                        <span class="out">OUT</span>
+                    </div>
+                </div>
+
                 <img th:src="${item.images != null and #lists.size(item.images) > 0 ? item.images[0].imageUrl : '/images/placeholder.png'}">
                 <h3 th:text="${item.name}"></h3>
                 <p class="price" th:text="'¥' + ${item.price}"></p>
@@ -98,13 +114,16 @@
 <div id="notification-panel" class="notification-panel">
     <div class="notification-header">
         <span>お知らせ</span>
+        <button type="button" class="close-panel-btn" aria-label="閉じる">×</button>
     </div>
 
     <div class="notification-body">
         <div th:each="n : ${notifications}" class="notification-item">
             <a th:href="${n.url}">
                 <p th:text="${n.message}"></p>
-                <span class="time">19時間前</span>
+                <span class="time"
+                      th:text="${#temporals.format(n.createdAt, 'yyyy/MM/dd HH:mm')}">-</span>
+                <span class="notification-new-badge">NEW</span>
             </a>
         </div>
     </div>
@@ -121,9 +140,41 @@ document.addEventListener('DOMContentLoaded', () => {
     // 🔔 通知パネル開閉
     const notificationBtn = document.getElementById('notification-btn');
     const panel = document.getElementById('notification-panel');
+    const badge = document.querySelector('.notification-badge');
+
+    function markAllReadAndClearBadge() {
+        const csrf = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        const h = { 'Content-Type': 'application/json' };
+        if (csrf && header) h[header] = csrf;
+        fetch('/notifications/mark-all-read', { method: 'POST', headers: h })
+            .then(() => {
+                if (badge) badge.style.display = 'none';
+                document.querySelectorAll('.notification-new-badge').forEach(el => el.style.display = 'none');
+            });
+    }
 
     notificationBtn.addEventListener('click', () => {
+        if (panel.classList.contains('show')) {
+            markAllReadAndClearBadge();
+        }
         panel.classList.toggle('show');
+    });
+
+    document.querySelector('.close-panel-btn')?.addEventListener('click', () => {
+        if (panel.classList.contains('show')) {
+            markAllReadAndClearBadge();
+        }
+        panel.classList.remove('show');
+    });
+
+    // パネル外クリックで閉じたときも同様
+    document.addEventListener('click', (e) => {
+        if (panel.classList.contains('show') &&
+            !panel.contains(e.target) && !notificationBtn.contains(e.target)) {
+            markAllReadAndClearBadge();
+            panel.classList.remove('show');
+        }
     });
 
 });
